@@ -1,0 +1,145 @@
+name: Validate Windows - Build 1 R08
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/validate-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      SOURCE_SHA: 4f088f049a932d0b2059122395ba93d3df2ff2a6
+    steps:
+      - name: Prepare audit directory
+        run: |
+          $log = "$env:RUNNER_TEMP/olympus-r08"
+          New-Item -ItemType Directory -Force $log | Out-Null
+          @("Workflow SHA: $env:GITHUB_SHA", "Expected source SHA: $env:SOURCE_SHA", "Run ID: $env:GITHUB_RUN_ID") | Set-Content "$log/context.txt"
+      - name: Checkout authorized R04 source
+        uses: actions/checkout@v4
+        with:
+          ref: 4f088f049a932d0b2059122395ba93d3df2ff2a6
+          persist-credentials: false
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore, build, and noninteractive smoke validation
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $log = "$env:RUNNER_TEMP/olympus-r08"
+          $codes = [ordered]@{ sdk='NOT_RUN'; restore='NOT_RUN'; build='NOT_RUN'; audio='NOT_RUN'; launch='NOT_RUN'; survival15s='NOT_RUN'; sqlite='NOT_RUN'; cleanup='NOT_RUN' }
+          $p = $null
+          try {
+            $actual = git rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $env:SOURCE_SHA) { throw 'Source SHA mismatch' }
+            "Actual source SHA: $actual" | Add-Content "$log/context.txt"
+            dotnet --version 2>&1 | Tee-Object "$log/sdk-version.txt"
+            $codes.sdk = $LASTEXITCODE
+            if ($codes.sdk -ne 0 -or (Get-Content "$log/sdk-version.txt" -Raw).Trim() -notmatch '^10\.0\.') { throw 'SDK check failed' }
+            dotnet --info 2>&1 | Tee-Object "$log/sdk-info.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'SDK info failed' }
+            dotnet restore .\OlympusGuard.sln -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/restore.log"
+            $codes.restore = $LASTEXITCODE
+            if ($codes.restore -ne 0) { throw 'Restore failed' }
+            Get-ChildItem -Path src -Recurse -Filter project.assets.json | ForEach-Object {
+              $assets = Get-Content $_.FullName -Raw | ConvertFrom-Json
+              "Project: $($_.FullName)" | Add-Content "$log/resolved-packages.txt"
+              $assets.libraries.PSObject.Properties.Name | Sort-Object | Add-Content "$log/resolved-packages.txt"
+            }
+            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
+            $codes.build = $LASTEXITCODE
+            if ($codes.build -ne 0) { throw 'Build failed' }
+            $out = Join-Path $env:GITHUB_WORKSPACE 'src/OlympusGuard.App/bin/x64/Release/net10.0-windows/win-x64'
+            $exe = Join-Path $out 'OlympusGuard.exe'
+            if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Expected executable missing' }
+            Get-ChildItem -LiteralPath $out -Recurse -File | Sort-Object FullName | ForEach-Object {
+              "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $([IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE, $_.FullName))"
+            } | Set-Content "$log/sha256.txt"
+            $codes.audio = 1
+            $audio = Join-Path $out 'Assets/Audio/seikilos.wav'
+            $sourceAudio = Join-Path $env:GITHUB_WORKSPACE 'Assets/Audio/seikilos.wav'
+            if (!(Test-Path -LiteralPath $audio -PathType Leaf)) { throw 'Output audio missing' }
+            $h1 = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceAudio).Hash
+            $h2 = (Get-FileHash -Algorithm SHA256 -LiteralPath $audio).Hash
+            @("Source SHA-256: $h1", "Output SHA-256: $h2", "Equal: $($h1 -eq $h2)") | Tee-Object "$log/audio.txt"
+            if ($h1 -ne $h2) { throw 'Audio hash mismatch' }
+            $codes.audio = 0
+            # GitHub-hosted runner has a disposable Windows user profile.
+            # Use its actual Windows known folder, not an environment-variable-only redirect.
+            $local = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+            if ([string]::IsNullOrWhiteSpace($local)) { throw 'LocalApplicationData not available' }
+            $appData = Join-Path $local 'OlympusGuard'
+            $db = Join-Path $appData 'olympusguard.db'
+            @("Profile: $env:USERPROFILE", "LocalApplicationData: $local", "LOCALAPPDATA env: $env:LOCALAPPDATA", "DB path: $db", "App data exists before launch: $(Test-Path -LiteralPath $appData)") | Tee-Object "$log/profile.txt"
+            if (Test-Path -LiteralPath $appData) { throw 'Profile is not fresh for OlympusGuard; refusing to delete existing data' }
+            $codes.launch = 1
+            $p = Start-Process -FilePath $exe -WorkingDirectory $out -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log/app-stdout.txt" -RedirectStandardError "$log/app-stderr.txt"
+            "Started PID: $($p.Id); UTC: $([DateTime]::UtcNow.ToString('o'))" | Tee-Object "$log/process.txt"
+            $codes.launch = 0
+            $codes.survival15s = 1
+            if ($p.WaitForExit(15000)) {
+              "Unexpected natural exit: $($p.ExitCode)" | Tee-Object -Append "$log/process.txt"
+              throw 'Application exited before 15 seconds'
+            }
+            'Process alive after 15 seconds; no early exit observed.' | Tee-Object -Append "$log/process.txt"
+            $codes.survival15s = 0
+            $codes.sqlite = 1
+            if (!(Test-Path -LiteralPath $db -PathType Leaf)) { throw 'Database not created during startup' }
+            $py = @'
+          import sqlite3, pathlib, sys, json
+          p = pathlib.Path(sys.argv[1]).resolve()
+          expected = ["scans", "alerts", "quarantine", "settings", "history", "parental", "ratings"]
+          result = {"db": str(p), "sqlite_version": sqlite3.sqlite_version}
+          with sqlite3.connect(p.as_uri() + "?mode=ro", uri=True, timeout=5) as c:
+              names = [row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+              result["tables"] = names
+              result["counts"] = {n: c.execute('SELECT COUNT(*) FROM "' + n + '"').fetchone()[0] for n in expected if n in names}
+              result["integrity_check"] = c.execute("PRAGMA quick_check").fetchone()[0]
+          result["pass"] = set(names) == set(expected) and len(result["counts"]) == 7 and all(v == 0 for v in result["counts"].values()) and result["integrity_check"] == "ok"
+          print(json.dumps(result, indent=2))
+          sys.exit(0 if result["pass"] else 1)
+          '@
+            python --version 2>&1 | Tee-Object "$log/python-version.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'Python not available for independent read-only SQLite query' }
+            $py | python - $db 2>&1 | Tee-Object "$log/sqlite.log"
+            $codes.sqlite = $LASTEXITCODE
+            if ($codes.sqlite -ne 0) { throw 'SQLite verification failed' }
+            $p.Refresh()
+            if ($p.HasExited) {
+              "Unexpected exit during SQL check: $($p.ExitCode)" | Tee-Object -Append "$log/process.txt"
+              $codes.survival15s = 1
+              throw 'Application exited during verification'
+            }
+            'Noninteractive smoke checks completed; UI, audio playback, metrics and Defender runtime state not validated.' | Tee-Object -Append "$log/process.txt"
+          } finally {
+            try {
+              if ($null -ne $p) {
+                $p.Refresh()
+                if (!$p.HasExited) {
+                  $p.Kill()
+                  if (!$p.WaitForExit(5000)) { $codes.cleanup = 1; throw 'Process cleanup timeout' }
+                  "Controlled termination after observation; exit code: $($p.ExitCode) (not a crash verdict)" | Add-Content "$log/process.txt"
+                }
+                $codes.cleanup = 0
+                $p.Dispose()
+              }
+            } finally {
+              $codes | ConvertTo-Json | Tee-Object "$log/exit-codes.json"
+            }
+          }
+      - name: Upload audit logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: olympusguard-build1-r08-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/olympus-r08/
+          if-no-files-found: error
+          retention-days: 14
