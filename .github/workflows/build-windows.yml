@@ -53,7 +53,7 @@ jobs:
               "Project: $($_.FullName)" | Add-Content "$log/resolved-packages.txt"
               $assets.libraries.PSObject.Properties.Name | Sort-Object | Add-Content "$log/resolved-packages.txt"
             }
-            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 -r win-x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
+            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
             $codes.build = $LASTEXITCODE
             if ($codes.build -ne 0) { throw "Build exit code: $($codes.build)" }
             $outputs = @(Get-ChildItem -Path src -Recurse -File | Where-Object { $_.FullName -match '[\\/]bin[\\/].*[\\/]Release[\\/]' })
