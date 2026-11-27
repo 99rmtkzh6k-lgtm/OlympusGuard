@@ -1,0 +1,10 @@
+OLYMPUS GUARD — TERMOS DE UTILIZAÇÃO
+Criado por L A Botelho
+Versão preliminar — 27/11/2026
+
+1. Finalidade: o Olympus Guard é um projeto de central de proteção digital, varredura complementar ao Microsoft Defender, ferramentas, diagnóstico, controle parental e entretenimento.
+2. Limites: o projeto está em desenvolvimento. Não substitui o antivírus principal, não garante detecção de todas as ameaças e não deve ser considerado proteção comprovada antes da validação.
+3. Uso responsável: utilize o software apenas em equipamentos e arquivos para os quais tenha autorização. Mantenha o sistema atualizado e faça cópias de segurança antes de operações de remoção ou reparo.
+4. Licenças: o código próprio é disponibilizado sob a licença MIT da raiz do repositório. Componentes de terceiros mantêm suas licenças e avisos aplicáveis.
+5. Garantias e responsabilidade: aplicam-se os termos da licença MIT e os direitos e obrigações legais obrigatórios. Nenhuma cláusula exclui direitos que a legislação não permita afastar.
+6. Revisão: estes termos são preliminares e serão revisados antes da distribuição do aplicativo.

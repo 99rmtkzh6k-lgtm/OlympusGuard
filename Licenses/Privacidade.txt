@@ -1,0 +1,10 @@
+OLYMPUS GUARD — POLÍTICA DE PRIVACIDADE
+Criado por L A Botelho
+Versão preliminar — 27/11/2026
+
+1. Regra de projeto: não haverá coleta automática de dados pessoais, arquivos, histórico de navegação, telemetria ou identificadores pelo Olympus Guard. O processamento de varreduras e relatórios será local por padrão.
+2. Estatísticas: eventual participação será exclusivamente voluntária, mediante escolha expressa, desativada por padrão e revogável. Antes de qualquer envio, serão informados dados, finalidade, destino, prazo de retenção e forma de retirada da autorização.
+3. Não será enviado conteúdo de arquivos, caminhos pessoais ou resultados individualizados por meio das estatísticas voluntárias. Não participar não impedirá o uso das funções locais.
+4. Serviços externos: downloads, atualizações e componentes opcionais podem envolver conexões a serviços de terceiros, sujeitos às respectivas políticas; essas conexões serão documentadas e distinguidas da coleta de dados pelo aplicativo.
+5. Direitos: serão respeitados os direitos previstos na legislação de proteção de dados aplicável, inclusive a LGPD quando pertinente. Canal de contato e procedimentos serão definidos antes de eventual coleta voluntária.
+6. Estado: esta é uma especificação preliminar de privacidade. Não existe implementação de telemetria nesta etapa; qualquer implementação futura deverá ser verificada contra estas regras antes da distribuição.

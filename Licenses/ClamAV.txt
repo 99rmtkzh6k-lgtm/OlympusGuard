@@ -1,0 +1,12 @@
+OLYMPUS GUARD — AVISO DE LICENÇA CLAMAV
+27/11/2026
+
+ClamAV é um componente de terceiros, mantido por Cisco/Talos e colaboradores, licenciado sob GNU General Public License, versão 2 (GPLv2).
+
+A arquitetura planejada prevê ClamAV como componente externo, separado e opcional, sem vínculo com o motor próprio por bibliotecas nesta etapa. Nenhum binário ou código do ClamAV é incluído neste commit.
+
+O código próprio do Olympus Guard permanece sob a licença MIT, sem alterar a licença do ClamAV. Caso haja distribuição futura do ClamAV, serão preservados os avisos, a licença GPLv2 e as obrigações de fornecimento do código-fonte correspondente, além das licenças de suas dependências quando aplicáveis. A compatibilidade da integração será revisada antes de distribuir; a separação por si só não garante independência jurídica.
+
+Projeto oficial: https://github.com/Cisco-Talos/clamav
+Documentação: https://docs.clamav.net/Introduction.html
+GPLv2: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
