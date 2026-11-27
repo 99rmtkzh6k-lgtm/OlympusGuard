@@ -1,0 +1,6 @@
+OLYMPUS GUARD — EPITÁFIO DE SEIKILOS
+Composição grega antiga, usualmente datada dos séculos I–II d.C., em domínio público. Interpretação instrumental sintetizada exclusivamente para o Olympus Guard, sem gravações, amostras ou áudio de terceiros. Criador do projeto: L A Botelho.
+Arquivo: Assets/Audio/seikilos.wav — PCM mono, 22050 Hz, 16 bits. Síntese de harmônicos e envelopes de ataque/decadência; término suave. Repetição implementada pelo MediaPlayer; sem reprodução ou validação auditiva nesta etapa.
+Transcrição de referência: Chinasaur, em domínio público: https://commons.wikimedia.org/wiki/File:Seikilos_score.png
+Referência adicional: https://imslp.org/wiki/Seikilos_Epitaph_(Ancient_Greek)
+O áudio próprio não contém fonogramas de terceiros. Eventual dedicação CC0 da gravação própria depende de decisão do titular; composição antiga em domínio público. Código próprio MIT.
