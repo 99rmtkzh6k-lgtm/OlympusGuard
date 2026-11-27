@@ -1,0 +1,76 @@
+name: Build Windows - Build 1 R06
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      SOURCE_SHA: 4f088f049a932d0b2059122395ba93d3df2ff2a6
+    steps:
+      - name: Prepare audit directory
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/olympus-audit" | Out-Null
+          "Workflow SHA: $env:GITHUB_SHA`nExpected source SHA: $env:SOURCE_SHA`nRun ID: $env:GITHUB_RUN_ID" | Set-Content "$env:RUNNER_TEMP/olympus-audit/context.txt"
+      - name: Checkout exact authorized R04 source
+        uses: actions/checkout@v4
+        with:
+          ref: 4f088f049a932d0b2059122395ba93d3df2ff2a6
+          persist-credentials: false
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore and build Release x64
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $log = "$env:RUNNER_TEMP/olympus-audit"
+          $codes = [ordered]@{ sdk = 'NOT_RUN'; restore = 'NOT_RUN'; build = 'NOT_RUN' }
+          try {
+            $actual = git rev-parse HEAD
+            "Actual source SHA: $actual" | Add-Content "$log/context.txt"
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $env:SOURCE_SHA) { throw 'Source SHA mismatch' }
+            dotnet --version 2>&1 | Tee-Object "$log/sdk-version.txt"
+            $codes.sdk = $LASTEXITCODE
+            if ($codes.sdk -ne 0) { throw 'SDK check failed' }
+            if ((Get-Content "$log/sdk-version.txt" -Raw).Trim() -notmatch '^10\.0\.') { throw 'Expected .NET 10 SDK' }
+            dotnet --info 2>&1 | Tee-Object "$log/sdk-info.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'SDK info failed' }
+            dotnet restore .\OlympusGuard.sln -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/restore.log"
+            $codes.restore = $LASTEXITCODE
+            if ($codes.restore -ne 0) { throw "Restore exit code: $($codes.restore)" }
+            Get-ChildItem -Path src -Recurse -Filter project.assets.json | ForEach-Object {
+              $assets = Get-Content $_.FullName -Raw | ConvertFrom-Json
+              "Project: $($_.FullName)" | Add-Content "$log/resolved-packages.txt"
+              $assets.libraries.PSObject.Properties.Name | Sort-Object | Add-Content "$log/resolved-packages.txt"
+            }
+            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 -r win-x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
+            $codes.build = $LASTEXITCODE
+            if ($codes.build -ne 0) { throw "Build exit code: $($codes.build)" }
+            $outputs = @(Get-ChildItem -Path src -Recurse -File | Where-Object { $_.FullName -match '[\\/]bin[\\/].*[\\/]Release[\\/]' })
+            if ($outputs.Count -eq 0) { throw 'No Release output files found' }
+            $outputs | Sort-Object FullName | ForEach-Object {
+              $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+              "$hash  $([IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE, $_.FullName))"
+            } | Set-Content "$log/sha256.txt"
+          } finally {
+            $codes | ConvertTo-Json | Set-Content "$log/exit-codes.json"
+            Get-Content "$log/exit-codes.json"
+          }
+      - name: Upload audit logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: olympusguard-build1-r06-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/olympus-audit/
+          if-no-files-found: error
+          retention-days: 14
