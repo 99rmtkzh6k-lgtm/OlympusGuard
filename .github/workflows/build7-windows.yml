@@ -47,17 +47,14 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
 
-          $tests = @($projects | Where-Object {
-            (Get-Content $_.FullName -Raw) -match 'Microsoft.NET.Test.Sdk'
-          })
-
-          if ($tests.Count -eq 0) {
-            throw "Nenhum projeto de testes encontrado."
-          }
-
-          foreach ($test in $tests) {
-            dotnet test $test.FullName -c Release --no-build
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($n in 2..7) {
+            $test = "tests/OlympusGuard.Build$n.Tests/OlympusGuard.Build$n.Tests.csproj"
+            if (-not (Test-Path $test)) { throw "Missing mandatory test project: $test" }
+            $output = @(dotnet run --project $test -c Release --no-build)
+            $code = $LASTEXITCODE
+            $output | Write-Host
+            if ($code -ne 0) { throw "Test suite B$n failed: $code" }
+            if (@($output | Where-Object { $_ -match '^PASS:' }).Count -eq 0) { throw "Zero tests passed in B$n" }
           }
 
       - name: Publish Windows x64
