@@ -107,3 +107,43 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+
+      - name: Build and verify installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+          }
+          & $iscc installer/OlympusGuard.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed" }
+          $setup = (Resolve-Path installer-output/OlympusGuard-Setup.exe).Path
+          $target = Join-Path $env:RUNNER_TEMP "OlympusGuard-install-test"
+          $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $target + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
+          foreach ($file in @('OlympusGuard.exe','config.json','lang/pt-BR.json','Assets/Audio/seikilos.wav','unins000.exe')) {
+            if (-not (Test-Path (Join-Path $target $file))) { throw "Missing installed file: $file" }
+          }
+          $p = Start-Process -FilePath (Join-Path $target 'OlympusGuard.exe') -WorkingDirectory $target -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $p.Refresh()
+            if ($p.HasExited) { throw "Installed application exited prematurely" }
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+          $u = Start-Process -FilePath (Join-Path $target 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstall failed" }
+          if (Test-Path (Join-Path $target 'OlympusGuard.exe')) { throw "Executable remains after uninstall" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          "$hash  OlympusGuard-Setup.exe" | Set-Content installer-output/SHA256.txt
+
+      - name: Upload verified installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: OlympusGuard-Build7-Setup
+          path: installer-output/
+          if-no-files-found: error
+          retention-days: 7
