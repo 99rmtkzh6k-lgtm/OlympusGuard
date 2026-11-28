@@ -1,0 +1,85 @@
+name: Build 2 Windows - R09
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build2-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build2:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Prepare logs
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/olympus-r09" | Out-Null
+          "Commit: $env:GITHUB_SHA" | Set-Content "$env:RUNNER_TEMP/olympus-r09/context.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Audit baseline, restore, build and run Build 2 tests
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $log="$env:RUNNER_TEMP/olympus-r09"
+          $codes=[ordered]@{baseline='NOT_RUN';sdk='NOT_RUN';restore='NOT_RUN';build='NOT_RUN';test_restore='NOT_RUN';test_build='NOT_RUN';tests='NOT_RUN'}
+          try {
+            $codes.baseline=1
+            $actual=git rev-parse HEAD
+            if($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA){throw 'Checkout SHA mismatch'}
+            $base='77172ef22e3663ad865072f11c35d3e2f59a638e'
+            $changes=@(git diff --name-status $base HEAD)
+            if($LASTEXITCODE -ne 0){throw 'Baseline diff failed'}
+            $changes | Tee-Object "$log/baseline-diff.txt"
+            if($changes.Count -ne 7 -or @($changes|Where-Object {$_ -notmatch '^A\s+((src/OlympusGuard\.App/Build2/[^/]+\.cs)|(tests/OlympusGuard\.Build2\.Tests/[^/]+)|(\.github/workflows/build2-windows\.yml))$'}).Count -ne 0){throw 'Unexpected baseline changes'}
+            $codes.baseline=0
+            dotnet --version 2>&1 | Tee-Object "$log/sdk-version.txt"
+            $codes.sdk=$LASTEXITCODE
+            if($codes.sdk -ne 0 -or (Get-Content "$log/sdk-version.txt" -Raw).Trim() -notmatch '^10\.0\.'){throw 'SDK not .NET 10'}
+            dotnet --info 2>&1 | Tee-Object "$log/sdk-info.txt"
+            if($LASTEXITCODE -ne 0){throw 'SDK info failed'}
+            dotnet restore .\OlympusGuard.sln -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/restore.log"
+            $codes.restore=$LASTEXITCODE
+            if($codes.restore -ne 0){throw 'Restore failed'}
+            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
+            $codes.build=$LASTEXITCODE
+            if($codes.build -ne 0){throw 'Build failed'}
+            $out='src/OlympusGuard.App/bin/x64/Release/net10.0-windows/win-x64'
+            if(!(Test-Path "$out/OlympusGuard.exe")){throw 'EXE missing'}
+            Get-ChildItem $out -Recurse -File | Sort-Object FullName | ForEach-Object {
+              "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $([IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE,$_.FullName))"
+            } | Set-Content "$log/sha256.txt"
+            $proj='tests/OlympusGuard.Build2.Tests/OlympusGuard.Build2.Tests.csproj'
+            dotnet restore $proj -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/test-restore.log"
+            $codes.test_restore=$LASTEXITCODE
+            if($codes.test_restore -ne 0){throw 'Test restore failed'}
+            dotnet build $proj -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/test-build.log"
+            $codes.test_build=$LASTEXITCODE
+            if($codes.test_build -ne 0){throw 'Test build failed'}
+            Get-ChildItem -Path src,tests -Recurse -Filter project.assets.json | ForEach-Object {
+              "Project: $($_.FullName)" | Add-Content "$log/resolved-packages.txt"
+              (Get-Content $_.FullName -Raw | ConvertFrom-Json).libraries.PSObject.Properties.Name | Sort-Object | Add-Content "$log/resolved-packages.txt"
+            }
+            $test='tests/OlympusGuard.Build2.Tests/bin/x64/Release/net10.0-windows/win-x64/OlympusGuard.Build2.Tests.exe'
+            & $test 2>&1 | Tee-Object "$log/tests.log"
+            $codes.tests=$LASTEXITCODE
+            if($codes.tests -ne 0){throw 'Tests failed'}
+          } finally {
+            $codes | ConvertTo-Json | Tee-Object "$log/exit-codes.json"
+          }
+      - name: Upload logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: olympusguard-build2-r09-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/olympus-r09/
+          retention-days: 14
+          if-no-files-found: error
