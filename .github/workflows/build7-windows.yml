@@ -87,10 +87,17 @@ jobs:
       - name: Generate SHA256
         shell: pwsh
         run: |
-          Get-ChildItem ./publish -File -Recurse |
-            Get-FileHash -Algorithm SHA256 |
-            Format-List |
-            Out-File ./publish/SHA256.txt
+          $ErrorActionPreference = "Stop"
+          $root = (Resolve-Path ./publish).Path
+          $manifest = Join-Path $root "SHA256.txt"
+          $files = @(Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.FullName -ne $manifest } | Sort-Object FullName)
+          if ($files.Count -eq 0) { throw "Empty package" }
+          $lines = @(foreach ($file in $files) {
+            $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+            $relative = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\','/')
+            "$hash  $relative"
+          })
+          $lines | Set-Content -LiteralPath $manifest -Encoding utf8
 
       - name: Upload Build 7
         uses: actions/upload-artifact@v4
