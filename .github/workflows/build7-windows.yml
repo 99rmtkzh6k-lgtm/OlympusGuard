@@ -1,1 +1,105 @@
 
+name: OlympusGuard - Build 7 Windows
+
+on:
+  push:
+    branches:
+      - Build7
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build7:
+    if: github.ref == 'refs/heads/Build7'
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - name: Restore, build and test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $projects = @(Get-ChildItem -Recurse -Filter *.csproj)
+
+          if ($projects.Count -eq 0) {
+            throw "Nenhum projeto C# encontrado."
+          }
+
+          foreach ($project in $projects) {
+            dotnet restore $project.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+
+            dotnet build $project.FullName -c Release --no-restore
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+          $tests = @($projects | Where-Object {
+            (Get-Content $_.FullName -Raw) -match 'Microsoft.NET.Test.Sdk'
+          })
+
+          if ($tests.Count -eq 0) {
+            throw "Nenhum projeto de testes encontrado."
+          }
+
+          foreach ($test in $tests) {
+            dotnet test $test.FullName -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Publish Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $apps = @(Get-ChildItem -Recurse -Filter *.csproj |
+            Where-Object {
+              (Get-Content $_.FullName -Raw) -match '<OutputType>WinExe</OutputType>'
+            })
+
+          if ($apps.Count -ne 1) {
+            throw "Projeto principal ausente ou ambiguo."
+          }
+
+          dotnet publish $apps[0].FullName `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -o ./publish
+
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          if (-not (Get-ChildItem ./publish -Filter *.exe)) {
+            throw "Executavel nao encontrado."
+          }
+
+      - name: Generate SHA256
+        shell: pwsh
+        run: |
+          Get-ChildItem ./publish -File -Recurse |
+            Get-FileHash -Algorithm SHA256 |
+            Format-List |
+            Out-File ./publish/SHA256.txt
+
+      - name: Upload Build 7
+        uses: actions/upload-artifact@v4
+        with:
+          name: OlympusGuard-Build7-Windows-x64
+          path: publish/
+          if-no-files-found: error
+          retention-days: 7
+
