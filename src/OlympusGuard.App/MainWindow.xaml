@@ -1,4 +1,4 @@
-<Window x:Class="OlympusGuard.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:OlympusGuard.App" Title="Olympus Guard — Build 1" Width="1280" Height="800" MinWidth="880" MinHeight="600" WindowStartupLocation="CenterScreen" ResizeMode="CanResize" Background="#080F1D" Foreground="#EEF3FC" FontFamily="Segoe UI">
+<Window x:Class="OlympusGuard.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:OlympusGuard.App" Title="Olympus Guard — Build 7" Width="1280" Height="800" MinWidth="880" MinHeight="600" WindowStartupLocation="CenterScreen" ResizeMode="CanResize" Background="#080F1D" Foreground="#EEF3FC" FontFamily="Segoe UI">
  <Window.Resources>
   <Style x:Key="MetalButton" TargetType="Button">
    <Setter Property="Foreground" Value="#F6E6B5"/><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Height" Value="58"/><Setter Property="Margin" Value="0,0,0,9"/><Setter Property="Cursor" Value="Hand"/>
@@ -21,7 +21,7 @@
    <Path Stroke="#8BE9FF" StrokeThickness="9" Data="M 1160,86 L 1120,170 1155,163 1105,270 1118,196 1090,202 Z"/>
   </Canvas></Viewbox>
   <Grid Margin="22"><Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/><RowDefinition Height="58"/></Grid.RowDefinitions>
-   <Grid><StackPanel VerticalAlignment="Center"><TextBlock Text="OLYMPUS GUARD" FontSize="32" FontWeight="Bold" Foreground="#F2CF83"/><TextBlock Text="CENTRAL DIGITAL  •  BUILD 1" Foreground="#9DBAD3" FontSize="12"/></StackPanel><Button x:Name="MusicButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="185" Style="{StaticResource MetalButton}" Height="46" Click="ToggleMusic"/></Grid>
+   <Grid><StackPanel VerticalAlignment="Center"><TextBlock Text="OLYMPUS GUARD" FontSize="32" FontWeight="Bold" Foreground="#F2CF83"/><TextBlock Text="CENTRAL DIGITAL  •  BUILD 7" Foreground="#9DBAD3" FontSize="12"/></StackPanel><Button x:Name="MusicButton" HorizontalAlignment="Right" VerticalAlignment="Center" Width="185" Style="{StaticResource MetalButton}" Height="46" Click="ToggleMusic"/></Grid>
    <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="0,12,15,0">
      <Button x:Name="CentralButton" Style="{StaticResource MetalButton}" Click="ShowCentral"/>
@@ -35,7 +35,7 @@
     <Border Grid.Column="1" Background="#E0091322" BorderBrush="#7A6540" BorderThickness="1" CornerRadius="16" Margin="0,12,0,0" Padding="24">
      <Grid><ScrollViewer x:Name="CentralPanel" VerticalScrollBarVisibility="Auto"><StackPanel>
       <TextBlock x:Name="CentralTitle" FontSize="30" FontWeight="Bold" Foreground="#F5D79C"/>
-      <Border Background="#CC17283B" CornerRadius="12" Padding="18" Margin="0,20,0,20"><StackPanel><TextBlock x:Name="ProtectionText" Text="Verificando Microsoft Defender…" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="Estado informado pelo Microsoft Defender; Olympus Guard não realiza varreduras no Build 1." Foreground="#B2C5D8" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock x:Name="LastCheck" Foreground="#B2C5D8" Margin="0,7,0,0"/></StackPanel></Border>
+      <Border Background="#CC17283B" CornerRadius="12" Padding="18" Margin="0,20,0,20"><StackPanel><TextBlock x:Name="ProtectionText" Text="Verificando Microsoft Defender…" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="Estado informado pelo Microsoft Defender. Inventário SHA-256 não é detecção de malware." Foreground="#B2C5D8" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock x:Name="LastCheck" Foreground="#B2C5D8" Margin="0,7,0,0"/></StackPanel></Border>
       <TextBlock Text="RECURSOS REAIS DO WINDOWS" FontSize="15" FontWeight="Bold" Foreground="#8FD9FF"/>
       <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
        <StackPanel><local:Gauge x:Name="CpuGauge" Height="160"/><TextBlock x:Name="CpuLabel" HorizontalAlignment="Center" FontSize="17"/><TextBlock Text="Uso do processador" TextWrapping="Wrap" TextAlignment="Center" Foreground="#AABBCD"/></StackPanel>
