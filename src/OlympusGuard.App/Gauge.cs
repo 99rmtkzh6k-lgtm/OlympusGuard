@@ -5,7 +5,7 @@ namespace OlympusGuard.App;
 public sealed class Gauge:FrameworkElement
 {
  double? current;
- public double? Value {get=>current;set{current=value;InvalidateVisual();}}
+ public double? Value {get=>current;set{current=value is double n && double.IsFinite(n) && n>=0 && n<=100 ? n : null;InvalidateVisual();}}
  protected override void OnRender(DrawingContext dc)
  {
   base.OnRender(dc); double r=Math.Max(1,Math.Min(ActualWidth,ActualHeight)*0.36); var center=new Point(ActualWidth/2,ActualHeight*0.50); var dpi=VisualTreeHelper.GetDpi(this).PixelsPerDip;
