@@ -1,0 +1,106 @@
+name: Build 3 Windows - R10
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build3-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build3:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Prepare audit logs
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/olympus-r10" | Out-Null
+          "Commit: $env:GITHUB_SHA" | Set-Content "$env:RUNNER_TEMP/olympus-r10/context.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify baseline, build and regressions
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$false
+          $log="$env:RUNNER_TEMP/olympus-r10"
+          $codes=[ordered]@{baseline='NOT_RUN';sdk='NOT_RUN';restore='NOT_RUN';build='NOT_RUN';b2_restore='NOT_RUN';b2_build='NOT_RUN';b2_tests='NOT_RUN';b3_restore='NOT_RUN';b3_build='NOT_RUN';b3_tests='NOT_RUN';smoke='NOT_RUN'}
+          try {
+            $codes.baseline=1
+            $actual=git rev-parse HEAD
+            if($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA){throw 'Checkout SHA mismatch'}
+            $changes=@(git diff --name-status aadcbe1ea53729e268839250d2c7881ef35e3cc4 HEAD)
+            if($LASTEXITCODE -ne 0){throw 'Baseline diff failed'}
+            $changes | Tee-Object "$log/baseline-diff.txt"
+            if($changes.Count -ne 8 -or @($changes|Where-Object {$_ -notmatch '^A\s+((src/OlympusGuard\.App/Build3/[^/]+\.cs)|(tests/OlympusGuard\.Build3\.Tests/[^/]+)|(\.github/workflows/build3-windows\.yml))$'}).Count -ne 0){throw 'Unexpected baseline changes'}
+            $codes.baseline=0
+            dotnet --version 2>&1 | Tee-Object "$log/sdk-version.txt"
+            $codes.sdk=$LASTEXITCODE
+            if($codes.sdk -ne 0 -or (Get-Content "$log/sdk-version.txt" -Raw).Trim() -notmatch '^10\.0\.'){throw 'Wrong SDK'}
+            dotnet --info 2>&1 | Tee-Object "$log/sdk-info.txt"
+            if($LASTEXITCODE -ne 0){throw 'SDK info failed'}
+            dotnet restore .\OlympusGuard.sln -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/restore.log"
+            $codes.restore=$LASTEXITCODE
+            if($codes.restore -ne 0){throw 'Restore failed'}
+            dotnet build .\OlympusGuard.sln -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/build.log"
+            $codes.build=$LASTEXITCODE
+            if($codes.build -ne 0){throw 'Build failed'}
+            $out='src/OlympusGuard.App/bin/x64/Release/net10.0-windows/win-x64'
+            if(!(Test-Path "$out/OlympusGuard.exe")){throw 'EXE missing'}
+            Get-ChildItem $out -Recurse -File | Sort-Object FullName | ForEach-Object {
+              "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $([IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE,$_.FullName))"
+            } | Set-Content "$log/sha256.txt"
+            foreach($n in 2,3){
+              $prefix="b$n"
+              $proj="tests/OlympusGuard.Build$n.Tests/OlympusGuard.Build$n.Tests.csproj"
+              dotnet restore $proj -p:Platform=x64 -r win-x64 2>&1 | Tee-Object "$log/$prefix-restore.log"
+              $codes["$($prefix)_restore"]=$LASTEXITCODE
+              if($LASTEXITCODE -ne 0){throw "$prefix restore failed"}
+              dotnet build $proj -c Release -p:Platform=x64 --no-restore 2>&1 | Tee-Object "$log/$prefix-build.log"
+              $codes["$($prefix)_build"]=$LASTEXITCODE
+              if($LASTEXITCODE -ne 0){throw "$prefix build failed"}
+              $test="tests/OlympusGuard.Build$n.Tests/bin/x64/Release/net10.0-windows/win-x64/OlympusGuard.Build$n.Tests.exe"
+              & $test 2>&1 | Tee-Object "$log/$prefix-tests.log"
+              $codes["$($prefix)_tests"]=$LASTEXITCODE
+              if($LASTEXITCODE -ne 0){throw "$prefix tests failed"}
+            }
+            $codes.smoke=1
+            $db=Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) 'OlympusGuard/olympusguard.db'
+            if(Test-Path (Split-Path $db)){throw 'Profile already used; refusing deletion'}
+            $p=Start-Process -FilePath (Resolve-Path "$out/OlympusGuard.exe") -WorkingDirectory (Resolve-Path $out) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$log/app-stdout.txt" -RedirectStandardError "$log/app-stderr.txt"
+            try{
+              if($p.WaitForExit(15000)){throw "Early exit $($p.ExitCode)"}
+              "PID $($p.Id) alive after 15 seconds" | Tee-Object "$log/smoke.log"
+              if(!(Test-Path $db)){throw 'Database missing'}
+              $py=@'
+          import sqlite3,sys,pathlib,json
+          with sqlite3.connect(pathlib.Path(sys.argv[1]).resolve().as_uri()+"?mode=ro",uri=True) as c:
+              names=[r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+              expected=["alerts","history","parental","quarantine","ratings","scans","settings"]
+              counts={n:c.execute('SELECT COUNT(*) FROM "'+n+'"').fetchone()[0] for n in expected if n in names}
+              check=c.execute("PRAGMA quick_check").fetchone()[0]
+              print(json.dumps({"tables":names,"counts":counts,"quick_check":check}))
+              sys.exit(0 if names==expected and all(v==0 for v in counts.values()) and check=="ok" else 1)
+          '@
+              $py | python - $db 2>&1 | Tee-Object -Append "$log/smoke.log"
+              if($LASTEXITCODE -ne 0){throw 'Database smoke failed'}
+              $p.Refresh();if($p.HasExited){throw 'App exited during check'}
+              $codes.smoke=0
+            }finally{if(!$p.HasExited){$p.Kill();if(!$p.WaitForExit(5000)){throw 'Cleanup timeout'}};$p.Dispose()}
+          }finally{
+            $codes | ConvertTo-Json | Tee-Object "$log/exit-codes.json"
+          }
+      - name: Upload logs only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: olympusguard-build3-r10-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/olympus-r10/
+          retention-days: 14
+          if-no-files-found: error
