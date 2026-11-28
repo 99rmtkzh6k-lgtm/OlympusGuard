@@ -12,10 +12,11 @@ public sealed class SystemMetrics
  {
   if(!GetSystemTimes(out var i,out var k,out var u)){previous=null;return null;} var now=(idle:i.Value,total:k.Value+u.Value); var old=previous;previous=now;
   if(old is null||now.total<=old.Value.total||now.idle<old.Value.idle)return null;
-  var delta=now.total-old.Value.total; var idle=now.idle-old.Value.idle; return Math.Clamp(100.0*(1.0-(double)idle/delta),0,100);
+  var delta=now.total-old.Value.total; var idle=now.idle-old.Value.idle; return idle>delta?null:100.0*(1.0-(double)idle/delta);
  }
  public static double? Ram()
- { var m=new MemoryStatus{Length=(uint)Marshal.SizeOf<MemoryStatus>()}; return GlobalMemoryStatusEx(ref m)&&m.TotalPhys>0?Math.Clamp(100.0*(1-(double)m.AvailPhys/m.TotalPhys),0,100):null; }
+ { var m=new MemoryStatus{Length=(uint)Marshal.SizeOf<MemoryStatus>()}; return GlobalMemoryStatusEx(ref m)&&m.TotalPhys>0&&m.AvailPhys<=m.TotalPhys?100.0*(1-(double)m.AvailPhys/m.TotalPhys):null; }
+ static double? DiskUsage(long total,long free)=>total>0&&free>=0&&free<=total?100.0*(1-(double)free/total):null;
  public static double? Disk()
- { try {var root=Path.GetPathRoot(Environment.SystemDirectory);if(root is null)return null;var d=new DriveInfo(root);return d.IsReady&&d.TotalSize>0?Math.Clamp(100.0*(1-(double)d.TotalFreeSpace/d.TotalSize),0,100):null;}catch{return null;} }
+ { try {var root=Path.GetPathRoot(Environment.SystemDirectory);if(root is null)return null;var d=new DriveInfo(root);return d.IsReady&&d.TotalSize>0?DiskUsage(d.TotalSize,d.TotalFreeSpace):null;}catch{return null;} }
 }
