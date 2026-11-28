@@ -11,11 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  build7:
+  build-test:
     if: github.ref == 'refs/heads/Build7'
     runs-on: windows-latest
     timeout-minutes: 30
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,7 +27,7 @@ jobs:
             9.0.x
             10.0.x
 
-      - name: Restore, build and test
+      - name: Restore and build
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -47,15 +46,53 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
 
+
+  regression:
+    needs: build-test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - name: Existing B2-B7 regression suites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
           foreach ($n in 2..7) {
             $test = "tests/OlympusGuard.Build$n.Tests/OlympusGuard.Build$n.Tests.csproj"
             if (-not (Test-Path $test)) { throw "Missing mandatory test project: $test" }
-            $output = @(dotnet run --project $test -c Release --no-build)
+            $output = @(dotnet run --project $test -c Release)
             $code = $LASTEXITCODE
             $output | Write-Host
             if ($code -ne 0) { throw "Test suite B$n failed: $code" }
             if (@($output | Where-Object { $_ -match '^PASS:' }).Count -eq 0) { throw "Zero tests passed in B$n" }
           }
+
+
+  package-install:
+    needs: [build-test, regression]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
 
       - name: Publish Windows x64
         shell: pwsh
@@ -102,7 +139,7 @@ jobs:
       - name: Upload Build 7
         uses: actions/upload-artifact@v4
         with:
-          name: OlympusGuard-Build7-Windows-x64
+          name: OlympusGuard-Build7-Windows-x64-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
           path: publish/
           if-no-files-found: error
           retention-days: 7
@@ -143,7 +180,7 @@ jobs:
       - name: Upload verified installer
         uses: actions/upload-artifact@v4
         with:
-          name: OlympusGuard-Build7-Setup
+          name: OlympusGuard-Build7-Setup-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
           path: installer-output/
           if-no-files-found: error
           retention-days: 7
