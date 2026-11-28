@@ -40,6 +40,28 @@ public static class LocalData
   CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY, created_at TEXT, action TEXT);
   CREATE TABLE IF NOT EXISTS parental(id INTEGER PRIMARY KEY, rule TEXT);
   CREATE TABLE IF NOT EXISTS ratings(id INTEGER PRIMARY KEY, stars INTEGER CHECK(stars BETWEEN 1 AND 5));
-  """; cmd.ExecuteNonQuery(); tx.Commit();
+  """; cmd.ExecuteNonQuery(); MigrateAlerts(db,tx); tx.Commit();
+ }
+ public static void MigrateAlerts(SqliteConnection db, SqliteTransaction tx)
+ {
+  bool HasColumn(string name)
+  {
+   using var query=db.CreateCommand(); query.Transaction=tx;
+   query.CommandText="PRAGMA table_info(alerts)";
+   using var reader=query.ExecuteReader();
+   while(reader.Read()) if(string.Equals(reader.GetString(1),name,StringComparison.OrdinalIgnoreCase)) return true;
+   return false;
+  }
+  using var alter=db.CreateCommand(); alter.Transaction=tx;
+  if(!HasColumn("title"))
+  {
+   alter.CommandText="ALTER TABLE alerts ADD COLUMN title TEXT NOT NULL DEFAULT 'Aviso local'";
+   alter.ExecuteNonQuery();
+  }
+  if(!HasColumn("is_read"))
+  {
+   alter.CommandText="ALTER TABLE alerts ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0,1))";
+   alter.ExecuteNonQuery();
+  }
  }
 }
