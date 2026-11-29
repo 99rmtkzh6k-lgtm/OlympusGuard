@@ -175,7 +175,20 @@ jobs:
           if ($u.ExitCode -ne 0) { throw "Uninstall failed" }
           if (Test-Path (Join-Path $target 'OlympusGuard.exe')) { throw "Executable remains after uninstall" }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
-          "$hash  OlympusGuard-Setup.exe" | Set-Content installer-output/SHA256.txt
+          $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssZ')
+          $name = "OlympusGuard-Build7-$($env:GITHUB_SHA)-$stamp.exe"
+          Rename-Item -LiteralPath $setup -NewName $name
+          "$hash  $name" | Set-Content installer-output/SHA256.txt
+          [ordered]@{
+            commit = $env:GITHUB_SHA
+            run_id = $env:GITHUB_RUN_ID
+            attempt = $env:GITHUB_RUN_ATTEMPT
+            build = 7
+            built_at_utc = $stamp
+            installer = $name
+            installer_sha256 = $hash.ToLowerInvariant()
+            authenticode = (Get-AuthenticodeSignature (Join-Path installer-output $name)).Status.ToString()
+          } | ConvertTo-Json | Set-Content installer-output/build.json -Encoding utf8
 
       - name: Upload verified installer
         uses: actions/upload-artifact@v4
