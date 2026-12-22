@@ -1,0 +1,68 @@
+/* ZEUVORYX Classics only — luminous retro exhibition lounge */
+:root{color-scheme:light;background:#f5f6f8;color:#252b3c;--soft:#596274;--line:#dbe0e8;--violet:#6747b9;--cyan:#168679;--panel:#fff}
+body{background:#f6f7f9}
+.topbar{background:rgba(255,255,255,.96);border-color:#e4e6ec;box-shadow:0 2px 12px #30325408}
+.brand{color:#24253d}.brand-sub{color:#6a4bb7}.logo{background:linear-gradient(150deg,#c6afff,#9b7ef2);color:#201849;box-shadow:0 3px 14px #a48af830}
+nav,.nav-link{color:#485063}nav a:hover,.nav-link:hover{color:#6843b3}.num{color:#247e73}
+.tunnel-hero{background:#fff;border-bottom:1px solid #d8dce5}
+.tunnel-heading{max-width:1440px;padding:24px 42px 22px}
+.tunnel-heading .eyebrow{color:#5b4b9d;font-size:12px;letter-spacing:.16em;margin-bottom:9px}
+.signal{background:#26a58e;box-shadow:0 0 9px #36ba9f60}
+.tunnel-heading h1{font-size:clamp(2.2rem,3.8vw,3.6rem);color:#20283d;font-weight:850;letter-spacing:-.055em;margin-bottom:9px}
+.tunnel-heading h1 em{color:#7151bf;text-shadow:none}
+.tunnel-heading .intro{color:#586478;font-size:16px;line-height:1.45}
+.primary{color:white;background:#6346ad;box-shadow:0 4px 12px #4b338c26;border-radius:10px;padding:13px 19px}
+.primary:hover{background:#52379a;color:#fff}
+.tunnel-world{background:linear-gradient(125deg,#f4f6fa,#f8f9fa 55%,#e3e7ee);border-block:1px solid #d6d9e0;min-height:460px;overflow:hidden}
+.horizon-glow{background:linear-gradient(90deg,#ffffff72,#f9fafb0d 55%,#ecf3fc22),radial-gradient(ellipse at 0 0,#fff 0,transparent 55%),linear-gradient(125deg,#fdfefd,#dde5ef);z-index:-3}
+.tunnel-grid{z-index:-1;inset:68% -22% -155%;transform:perspective(430px) rotateX(52deg);background:repeating-linear-gradient(90deg,transparent 0 102px,#a3a9b22a 103px 104px),repeating-linear-gradient(0deg,transparent 0 74px,#9099a522 75px 76px);mask-image:linear-gradient(to bottom,transparent,#000 15%,#000 85%,transparent);opacity:.65}
+.mirror-depth{opacity:.6;z-index:-1}
+.mirror-depth i{left:92%;top:44%;border:2px solid #fff9;box-shadow:0 0 1px 1px #a5a5b145,inset 0 0 18px #ad9eda44,0 0 10px #b3a2df44;border-radius:calc(12px * var(--sc))}
+.tunnel-stage{max-width:1440px;padding:20px 42px 38px;grid-template-columns:minmax(330px,1.53fr) minmax(250px,1fr) minmax(238px,.80fr);align-items:end;gap:32px;min-height:0;position:relative}
+.station{filter:none;min-width:0;isolation:isolate}
+.station:before{content:"";position:absolute;left:-11px;right:-11px;top:-9px;bottom:-11px;z-index:-1;border-radius:22px;background:linear-gradient(145deg,#ffffffac,#ffffff2e 55%,transparent);border:1px solid #fff8;box-shadow:0 2px 20px #64768b13;display:none}
+.station-1{transform:translateY(-27px)}.station-2{transform:translateY(-52px)}
+.station-heading{color:#283145;text-shadow:0 1px 3px #fffe;gap:9px;margin-bottom:10px;padding:6px 10px;background:#ffffffcf;border-radius:7px;width:fit-content;max-width:100%;align-self:flex-start;box-shadow:0 1px 4px #0e244811}
+.station-year{color:#6241ac;font-size:13px}.station-console{font-size:15px;font-weight:800}
+.tv-shell{z-index:1;box-shadow:inset 0 0 0 3px #4b40366b,7px 6px 0 #4a3a2d7c,0 12px 20px #46526830;max-width:100%}
+.crt-wood .tv-shell{background:repeating-linear-gradient(95deg,#805b3530 0 2px,#432a2010 2px 5px),linear-gradient(135deg,#be9571,#785438 70%);border-color:#b48f64;box-shadow:inset 0 0 0 3px #8b614b,7px 6px 0 #634934,0 12px 28px #39425239}
+.crt-silver .tv-shell{background:linear-gradient(145deg,#c4c6c8,#727981 80%);border-color:#d8dce1;box-shadow:inset 0 0 0 3px #8f979c,6px 6px 0 #5d6066,0 12px 20px #36445d25}
+.crt-dark .tv-shell{background:linear-gradient(145deg,#666b72,#31363f 80%);border-color:#858b92;box-shadow:inset 0 0 0 3px #4a505c,6px 6px 0 #292c33,0 12px 20px #36445d30}
+.lcd .tv-shell{box-shadow:0 12px 20px #36445d32;position:relative}
+.station-0 .retro-screen{height:clamp(225px,17.5vw,272px)}.station-1 .retro-screen{height:clamp(200px,15vw,224px)}.station-2 .retro-screen{height:200px}
+.console-shelf,.station-0 .console-shelf,.station-1 .console-shelf,.station-2 .console-shelf{position:relative;margin-top:1px;width:100%;height:180px;border:none;background:none;display:flex;justify-content:center;align-items:end;isolation:isolate;overflow:visible;padding-bottom:23px;z-index:2}
+.station-1 .console-shelf{height:147px;padding-bottom:20px}.station-2 .console-shelf{height:124px;padding-bottom:18px}
+.console-surface{position:absolute;z-index:-1;inset:0 -7px 15px;background:repeating-linear-gradient(97deg,#b99a6a09 0 2px,transparent 2px 18px),linear-gradient(105deg,#e5cbab,#f1dec6 55%,#dfc19e);border-radius:6px 6px 3px 3px;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%);box-shadow:inset 0 -2px 0 #b69b86;border:1px solid #b9a080}
+.console-shelf:after{content:"";position:absolute;bottom:13px;left:12%;right:12%;height:19px;background:#8b7e7639;filter:blur(9px);border-radius:50%;z-index:0}
+.console-deck{position:absolute;left:-7px;right:-7px;bottom:0;height:16px;background:linear-gradient(#fff,#e0e1e5);border-radius:0 0 7px 7px;border:1px solid #cacdd3;box-shadow:0 16px 17px -8px #5462734a;z-index:0}
+.console-photo{width:90%;height:100%;max-width:90%;display:block;object-fit:contain;object-position:center bottom;position:relative;z-index:2;filter:drop-shadow(0 8px 4px #332e303f);-webkit-box-reflect:unset;transform:translateY(5px)}
+/* White-background photographs remain clean on the console surface. */
+.console-photo[src*="SNES-Console.jpg"],.console-photo[src*="NES-Console-Set.png"],.console-photo[src*="Nintendo_64.png"]{mix-blend-mode:multiply}
+.station-caption{min-height:53px;background:rgba(255,255,255,.95);color:#283346;box-shadow:0 3px 10px #52627719;border:1px solid #d9dfe6;padding:7px 9px 8px;border-radius:0 0 9px 9px;z-index:3}
+.station-caption strong{font-size:15px;line-height:1.3}.station-caption a{font-size:12px;color:#627083}.station-caption a:hover{color:#5c3ba6}
+.tunnel-control{background:#fff;padding-top:23px;padding-bottom:23px}
+.timeline-top{margin-bottom:14px}.timeline-top .section-kicker,.section-kicker{color:#7652b6;font-size:12px}.timeline-top h2{color:#293247;font-size:1.45rem}
+.timeline-arrows button{border:1px solid #dadde6;background:#f2f0f9;color:#6746b4;border-radius:9px;height:40px;width:40px;font-weight:700}.timeline-arrows button:hover:not(:disabled){background:#e9e2fb}
+.era-rail{scrollbar-color:#c9bddc #f1f0f5;gap:10px}
+.era-button{background:linear-gradient(180deg,#fff,#f6f7fa);border-color:#e0e3e9;color:#31394b;padding:10px 6px;min-height:108px;max-width:150px;flex-basis:108px;min-width:108px}
+.era-button.current-era{background:linear-gradient(180deg,#f6f3ff,#ede8fb);border-color:#9877d5;box-shadow:0 2px 9px #6e4db41d}.era-button:hover{border-color:#ae98d9}
+.era-photo{height:57px;position:relative}.era-photo img{mix-blend-mode:multiply}.era-year{font-size:12px;color:#7453bf;font-weight:800}.era-button strong{font-size:12px}.photo-unavailable:after{color:#637083}
+.tunnel-foot{color:#647084;font-size:13px}.tunnel-foot .nav-link,.tunnel-foot .switch-label{font-size:13px}.tunnel-foot .nav-link{color:#6746af}
+.catalog{padding-top:35px}.catalog h2{color:#293347}.search-wrap input{background:#fff;border-color:#ccd1dc;color:#273044}.search-wrap input::placeholder{color:#7c8596}.search-icon{border-color:#737d91}.search-icon:after{background:#737d91}
+.filter{background:#fff;color:#4d5669;border-color:#d9dfeb}.filter:hover{border-color:#9877d5;color:#55388b}.filter.active{background:#eee7fa;color:#5b3e9f;border-color:#a18bd0}.access-filters .filter{background:#fff;border-color:#dde2e9}.access-filters .filter.active{background:#e5f7f2;border-color:#82c9b9;color:#166c58}
+.catalog-toolbar{border-color:#dce2eb}.catalog-toolbar p,.switch-label,.network-note,.card-category{color:#59667a}select{background:#fff;color:#333d52;border-color:#d5dae3}.network-note{font-size:14px}
+.media-card{background:#fff;border-color:#dce1e9;box-shadow:0 5px 20px #485b7910}.media-card:hover{border-color:#a488d7}.media-title{color:#263044}.media-provider{color:#6b7485}.fav{color:#85869a;background:#f8f9fc;border-color:#dce0ea}.fav.active{background:#f1e9fc;color:#7754bf;border-color:#bfa4e8}
+.access-type,.preview-source,.card-category{color:#59667a}.preview-link{color:#6645a8}.kind.full{background:#e5f5ef;color:#1e785d;border-color:#98d6c0}.kind.demo{background:#f0eafa;color:#67469c;border-color:#cdbbe9}.kind.other{background:#fff1de;color:#805415;border-color:#eed2aa}
+.media-card .external{background:#228a72;color:#fff;border-color:#228a72;box-shadow:0 3px 6px #00785b15}.media-card .external:hover{background:#166b58}
+.pagebtn{background:#fff;color:#46526a;border-color:#d7dde7}.pageinfo,.empty{color:#57657b}.empty{border-color:#c8ced9}
+footer{background:#fff;border-color:#e1e4eb}footer .nav-link{color:#6d4bac}
+dialog{background:#fff;color:#2d3549;border-color:#cac4d9;box-shadow:0 16px 48px #39375735}.dialog-content p,.dialog-content li{color:#526078}.dialog-content a{color:#6443ab}.close{color:#4d4464;background:#f3effa;border-color:#d7cde8}
+@media(max-width:1020px){.tunnel-heading{padding:25px 24px 20px}.tunnel-stage{padding:19px 24px 27px;grid-template-columns:minmax(315px,1.35fr) minmax(244px,1fr) minmax(234px,.8fr);gap:24px;overflow-x:auto}.station-1{transform:translateY(-21px)}.station-2{transform:translateY(-39px)}.tunnel-control{padding:20px 24px}}
+@media(max-width:700px){.tunnel-heading{padding:23px 16px 17px}.tunnel-heading .eyebrow{font-size:11px}.tunnel-heading h1{font-size:2.35rem}.tunnel-heading .intro{font-size:15px}.tunnel-world{min-height:0}.tunnel-stage{grid-template-columns:minmax(290px,87vw) minmax(238px,69vw) minmax(230px,66vw);padding:16px 16px 23px;gap:22px}.station-0 .retro-screen{height:220px}.station-0 .console-shelf{height:158px;padding-bottom:20px}.station-1 .console-shelf{height:135px}.station-2 .console-shelf{height:118px}.station-1{transform:translateY(-14px)}.station-2{transform:translateY(-26px)}.tunnel-control{padding:17px 16px}.tunnel-foot{font-size:12px}.tunnel-foot .nav-link,.tunnel-foot .switch-label{font-size:12px}.timeline-top h2{font-size:1.25rem}.era-button{min-width:103px;flex-basis:103px}.catalog{padding-top:26px}}
+/* Original bright architectural backdrop: daylight, pale timber, real mirror corridor. */
+.horizon-glow{display:none}.tunnel-grid{display:none}.mirror-depth{display:none}
+@media(min-width:1100px){.tunnel-stage{padding:46px clamp(90px,9.7vw,140px) 64px clamp(82px,9.5vw,137px);gap:clamp(18px,2.2vw,30px);grid-template-columns:minmax(338px,1.53fr) minmax(244px,1fr) minmax(222px,.77fr);max-width:1440px;min-height:535px}.station-0 .console-shelf{height:167px}.station-1 .console-shelf{height:145px}.station-2 .console-shelf{height:121px}.station-1{transform:translateY(-26px)}.station-2{transform:translateY(-48px)}}
+@media(max-width:1099px){.tunnel-world{background-position:55% center;background-size:cover}}
+@media(max-width:700px){.tunnel-world{background-position:18% center}.tunnel-stage{padding-top:24px;padding-bottom:31px}.station-heading{background:#fffef9}}
+.room-swipe{display:none}.tunnel-stage{scroll-margin-top:70px}
+@media(max-width:700px){.room-swipe{display:block;margin:0;padding:9px 16px;background:#f6f3fc;border-bottom:1px solid #e7e2f0;color:#6b4ba7;text-align:center;font-size:12px;font-weight:650}.era-rail{scroll-behavior:auto}}

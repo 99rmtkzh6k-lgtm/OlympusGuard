@@ -1,7 +1,7 @@
 [Setup]
 AppId=OlympusGuard.LAB.Build7
 AppName=Olympus Guard
-AppVersion=1.0.0
+AppVersion=1.0.1
 AppPublisher=L A Botelho
 DefaultDirName={localappdata}\Programs\OlympusGuard
 DefaultGroupName=Olympus Guard

@@ -32,7 +32,7 @@ namespace OlympusGuard.App.Build6
             var settings=window.FindName("SettingsButton") as Button??throw new InvalidOperationException("SettingsButton ausente.");
             if(settings.Parent is not Panel panel)throw new InvalidOperationException("Menu ausente.");
             games.Content="Jogos";games.IsEnabled=true;
-            games.Click+=(_,_)=>Open(new GamesWindow(),window);
+            games.Click+=(_,_)=>ClassicsLauncher.Open(window);
             var help=new Button{Content="Ajuda / Sobre",Style=settings.Style,IsEnabled=true};
             help.Click+=(_,_)=>Open(new HelpWindow(),window);
             panel.Children.Insert(panel.Children.IndexOf(settings)+1,help);

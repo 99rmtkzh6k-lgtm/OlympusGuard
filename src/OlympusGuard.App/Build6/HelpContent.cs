@@ -4,7 +4,7 @@ public static class HelpContent
 {
     public const string Product="OlympusGuard";
     public const string Author="L A Botelho";
-    public const string Version="Build 6";
+    public const string Version="Build 8 LAB";
     public const string Disclaimer="OlympusGuard não é um antivírus e não detecta ameaças. Os inventários e hashes não comprovam segurança. O estado do Microsoft Defender é apenas consultado.";
     public static IReadOnlyList<string> Lines {get;}=Array.AsReadOnly(new[]{
         "Central de Segurança — consulta o estado do Defender e mostra CPU, RAM e espaço ocupado no disco do Windows.",
@@ -32,8 +32,8 @@ public static class HelpContent
         "Configurações — abre os dois controles musicais.",
         "Música — liga ou desliga a reprodução ambiente.",
         "Volume — alterna entre baixo (12%) e alto (25%).",
-        "Jogos — abre uma tela vazia; jogos ainda não implementados.",
-        "Voltar — fecha a tela Jogos e retorna à janela anterior.",
+        "Jogos — abre a sala Classics 03 LAB em processo separado, com catálogo externo; não instala jogos.",
+        "Voltar — fecha a janela auxiliar e retorna à janela anterior.",
         "Ajuda / Sobre — mostra este guia fixo, a autoria e a versão.",
         "Minimizar — minimiza a janela.",
         "Maximizar / Restaurar tamanho — alterna o tamanho da janela.",

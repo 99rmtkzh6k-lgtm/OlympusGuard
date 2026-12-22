@@ -14,14 +14,18 @@ public sealed class HelpWindow:Build3Window
         Layout.Children.Add(new ScrollViewer{Content=Guide,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
     }
 }
-public sealed class GamesWindow:Build3Window
+public static class ClassicsLauncher
 {
-    public Button BackButton{get;}=ButtonFor("Voltar");
-    public TextBlock Placeholder{get;}=new(){Text="Em breve",FontSize=32,Foreground=Brushes.Wheat,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
-    public GamesWindow():base("Jogos","")
+    public static string HostPath(string baseDirectory)=>System.IO.Path.Combine(baseDirectory,"ClassicsRoom","ClassicsRoom.exe");
+    public static void Open(Window owner)
     {
-        Header.Children.Add(BackButton);
-        BackButton.Click+=(_,_)=>Close();
-        Layout.Children.Add(Placeholder);
+        try
+        {
+            var host=HostPath(System.AppContext.BaseDirectory);
+            if(!System.IO.File.Exists(host)){MessageBox.Show(owner,"O módulo Classics 03 LAB não foi instalado. Use o pacote validado.","Sala de jogos");return;}
+            var p=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(host){UseShellExecute=false,WorkingDirectory=System.IO.Path.GetDirectoryName(host)!});
+            p?.Dispose();
+        }
+        catch(System.Exception ex){MessageBox.Show(owner,"Não foi possível abrir a sala: "+ex.Message,"Sala de jogos");}
     }
 }
